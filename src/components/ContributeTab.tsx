@@ -33,6 +33,7 @@ import {
   ArrowDownNarrowWide,
   FolderOpen
 } from "lucide-react";
+import LocationPickerMap from "./LocationPickerMap";
 import { EnvironmentalCatalog, CameroonRegion } from "../types";
 
 const computeImageHash = (img: HTMLImageElement): string => {
@@ -159,6 +160,7 @@ export default function ContributeTab({ onObservationAdded, catalogsCount, userS
   const [city, setCity] = useState("Yaoundé");
   const [town, setTown] = useState("Yaoundé VI");
   const [neighborhood, setNeighborhood] = useState("Melen");
+  const [mapLocation, setMapLocation] = useState<{lat: number, lng: number} | null>(null);
   
   const [description, setDescription] = useState("");
   const [uploadedPhotos, setUploadedPhotos] = useState<{url: string, name: string}[]>([]);
@@ -431,7 +433,8 @@ export default function ContributeTab({ onObservationAdded, catalogsCount, userS
         reporterEmail: userStats?.email || "user@example.com",
         pollutionTag: isCriticalMode ? "Extremely Polluted" : pollutionTag,
         isCriticalReport: isCriticalMode,
-        whatChanged: isCriticalMode ? whatChanged : undefined
+        whatChanged: isCriticalMode ? whatChanged : undefined,
+        ...(mapLocation ? { coordinates: { lat: mapLocation.lat, lon: mapLocation.lng } } : {})
       };
 
       const catalogsData = await DataService.getCatalogs();
@@ -447,7 +450,8 @@ export default function ContributeTab({ onObservationAdded, catalogsCount, userS
           status: "UNVERIFIED ALERT",
           observations: [],
           campaigns: [],
-          activeCampaignsCount: 0
+          activeCampaignsCount: 0,
+          coordinates: mapLocation ? { lat: mapLocation.lat, lon: mapLocation.lng } : { lat: 3.8480, lon: 11.5021 } // default to Yaounde if missing
         } as unknown as EnvironmentalCatalog;
         catalogsData.push(matchingCat);
         await DataService.saveCatalogs(catalogsData);
@@ -489,6 +493,7 @@ export default function ContributeTab({ onObservationAdded, catalogsCount, userS
         timestamp: new Date().toISOString(),
         isCriticalReport: isCriticalMode,
         whatChanged: isCriticalMode ? whatChanged : undefined,
+        ...(mapLocation ? { coordinates: { lat: mapLocation.lat, lon: mapLocation.lng } } : {}),
         aiClassification: {
           pollutionType: isCriticalMode ? "Critical Growth Development" : "Needs server analysis",
           severity: isCriticalMode ? "Critical" : "Moderate",
@@ -858,6 +863,18 @@ export default function ContributeTab({ onObservationAdded, catalogsCount, userS
               </div>
 
               {/* Geographical Hierarchy Grid (2 columns on mobile/tablet) */}
+              <div className="space-y-4">
+                <label className="block text-xs font-black uppercase tracking-widest text-[#00600f] font-mono mb-2">
+                  Pinpoint Area (Optional)
+                </label>
+                <div className="h-48 w-full rounded-xl overflow-hidden border border-gray-200 shadow-sm relative">
+                   <LocationPickerMap onLocationSelected={(lat, lng) => setMapLocation({lat, lng})} />
+                </div>
+                <p className="text-[10px] text-gray-500">
+                  {mapLocation ? `Selected coordinates: ${mapLocation.lat.toFixed(4)}, ${mapLocation.lng.toFixed(4)}. Feel free to verify the form fields below.` : "Drag the pin or click on the map to pinpoint the exact location. If not located, use the manual entry system below."}
+                </p>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 
                 {/* Region */}
